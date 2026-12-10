@@ -3,7 +3,7 @@ import {
   GetConfig, GetPermissions, GetProviders, GetPushToTalkKey,
   IsModelDownloaded, IsModelReady, IsWhisperCLIReady,
   OpenPrivacySettings, PromptAccessibilityExplanation,
-  RequestMicrophoneAccess, SetPushToTalkKey,
+  RequestMicrophoneAccess, ResetPermission, SetPushToTalkKey,
 } from "../../wailsjs/go/main/App";
 import { EventsEmit, EventsOn } from "../../wailsjs/runtime/runtime";
 import { Events } from "../constants/events";
@@ -77,7 +77,14 @@ export function useDictationReadiness() {
     }
   };
 
-  return { setup, error, checking: !setup && !error, fix, refresh };
+  const reset = async () => {
+    const kind = setup?.issue?.kind;
+    if (kind !== "microphone" && kind !== "accessibility") return;
+    await ResetPermission(kind);
+    await refresh();
+  };
+
+  return { setup, error, checking: !setup && !error, fix, reset, refresh };
 }
 
 export type DictationReadiness = ReturnType<typeof useDictationReadiness>;

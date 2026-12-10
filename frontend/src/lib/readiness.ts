@@ -2,6 +2,7 @@ export interface ReadinessIssue {
   kind: "microphone" | "speech" | "accessibility";
   title: string;
   description: string;
+  canReset?: boolean;
 }
 
 export interface SetupSnapshot {
@@ -28,7 +29,10 @@ export function evaluateReadiness(setup: SetupSnapshot) {
     issue = {
       kind: "microphone",
       title: "Allow microphone access",
-      description: "VoxFlow needs microphone permission to hear you.",
+      description: setup.microphone === "denied"
+        ? "VoxFlow needs microphone permission to hear you. If it already appears enabled after an update, click Reset."
+        : "VoxFlow needs microphone permission to hear you.",
+      canReset: setup.microphone === "denied",
     };
   } else if (cloud && !setup.groqKeySet) {
     issue = {
@@ -60,7 +64,8 @@ export function evaluateReadiness(setup: SetupSnapshot) {
     issue = {
       kind: "accessibility",
       title: "Allow VoxFlow to paste for you",
-      description: "You can still dictate. Text will be copied until Accessibility is allowed.",
+      description: "You can still dictate. Text will be copied until Accessibility is allowed. If VoxFlow already appears enabled after an update, click Reset.",
+      canReset: true,
     };
   }
   return {

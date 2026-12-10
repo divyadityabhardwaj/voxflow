@@ -85,6 +85,8 @@ export function OpenLogFile():Promise<void>;
 
 export function OpenPrivacySettings(arg1:string):Promise<void>;
 
+export function ResetPermission(arg1:string):Promise<void>;
+
 export function OpenSettings():Promise<void>;
 
 export function PromptAccessibilityExplanation():Promise<boolean>;

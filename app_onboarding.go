@@ -51,3 +51,28 @@ func (a *App) PromptAccessibilityExplanation() (bool, error) {
 	}
 	return true, nil
 }
+
+// ResetPermission clears a stale macOS TCC entry for VoxFlow ("accessibility"
+// or "microphone") and immediately re-triggers the permission prompt / settings pane.
+func (a *App) ResetPermission(pane string) error {
+	if err := macos.ResetPermission(pane); err != nil {
+		return err
+	}
+	switch pane {
+	case "accessibility":
+		_, err := a.PromptAccessibilityExplanation()
+		return err
+	case "microphone":
+		a.RequestMicrophoneAccess()
+		return nil
+	default:
+		return macos.OpenPrivacySettings(pane)
+	}
+}
+
+func (a *App) needsStartupPermissions() bool {
+	if macos.MicrophoneStatus() != "authorized" {
+		return true
+	}
+	return a.config.GetRefinementMode() != "copy-only" && !injection.IsAccessibilityGranted()
+}

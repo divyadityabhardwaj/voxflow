@@ -158,6 +158,10 @@ export function OpenPrivacySettings(arg1) {
   return window['go']['main']['App']['OpenPrivacySettings'](arg1);
 }
 
+export function ResetPermission(arg1) {
+  return window['go']['main']['App']['ResetPermission'](arg1);
+}
+
 export function OpenSettings() {
   return window['go']['main']['App']['OpenSettings']();
 }

@@ -33,6 +33,7 @@ test("microphone permission is the first fix when multiple things are missing", 
     const result = evaluateReadiness({ ...ready, microphone, groqKeySet: false });
     assert.equal(result.canRecord, false);
     assert.equal(result.issue.kind, "microphone");
+    assert.equal(result.issue.canReset, microphone === "denied");
     assert.equal(result.needsPermission, true);
   }
 });
@@ -56,6 +57,7 @@ test("missing paste permission explains clipboard fallback without blocking dict
   const result = evaluateReadiness({ ...ready, accessibility: false });
   assert.equal(result.canRecord, true);
   assert.equal(result.issue.kind, "accessibility");
+  assert.equal(result.issue.canReset, true);
   assert.match(result.issue.description, /Text will be copied/);
 });
 

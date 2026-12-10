@@ -4,15 +4,26 @@ import { useToast } from "../../contexts/ToastContext";
 
 // One next action, rather than a list of settings to work through.
 export default function SetupChecklist({ readiness, busy }: { readiness: DictationReadiness; busy: boolean }) {
-  const { setup, error, fix } = readiness;
-  const [fixing, setFixing] = useState(false);
+  const { setup, error, fix, reset } = readiness;
+  const [working, setWorking] = useState<"fix" | "reset" | null>(null);
   const { showToast } = useToast();
   if (!setup?.issue && !error) return null;
   const act = async () => {
-    setFixing(true);
+    setWorking("fix");
     try { await fix(); }
     catch (err) { showToast(`Couldn't open setup: ${String(err)}`, "error"); }
-    finally { setFixing(false); }
+    finally { setWorking(null); }
+  };
+  const resetStale = async () => {
+    setWorking("reset");
+    try {
+      await reset();
+    } catch {
+      showToast("Remove VoxFlow (−) in System Settings and add it again.", "warning");
+      try { await fix(); } catch { /* ignore */ }
+    } finally {
+      setWorking(null);
+    }
   };
   return (
     <section aria-label="Dictation setup" className="card p-4 w-full flex items-center gap-4">
@@ -24,9 +35,22 @@ export default function SetupChecklist({ readiness, busy }: { readiness: Dictati
           {error ? "Try checking again before starting a dictation." : setup?.issue?.description}
         </p>
       </div>
-      <button type="button" className="btn-secondary shrink-0" disabled={busy || fixing} onClick={act}>
-        {fixing ? "Opening…" : error ? "Try again" : "Fix"}
-      </button>
+      <div className="flex items-center gap-2 shrink-0">
+        {!error && setup?.issue?.canReset && (
+          <button
+            type="button"
+            className="btn-ghost"
+            disabled={busy || working !== null}
+            onClick={resetStale}
+            title="Clear a stale macOS permission entry after an update"
+          >
+            {working === "reset" ? "Resetting…" : "Reset"}
+          </button>
+        )}
+        <button type="button" className="btn-secondary" disabled={busy || working !== null} onClick={act}>
+          {working === "fix" ? "Opening…" : error ? "Try again" : "Fix"}
+        </button>
+      </div>
     </section>
   );
 }

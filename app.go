@@ -139,27 +139,14 @@ func (a *App) startup(ctx context.Context) {
 	})
 	window.InstallOverlay()
 
-	if !a.config.GetOnboardingCompleted() {
+	if !a.config.GetOnboardingCompleted() || a.needsStartupPermissions() {
 		a.windowMgr.HideMini()
 	} else if a.windowMgr.IsMiniMode() {
 		a.windowMgr.StartupMiniMode()
 	}
 
-	if a.injectionService != nil {
-		if !a.config.GetOnboardingCompleted() && !injection.IsAccessibilityGranted() {
-			logger.Infof("[Injection] Accessibility not granted — onboarding will prompt")
-		} else if !injection.IsAccessibilityGranted() {
-			selection, dialogErr := runtime.MessageDialog(a.ctx, runtime.MessageDialogOptions{
-				Type:          runtime.QuestionDialog,
-				Title:         "Accessibility Permission Required",
-				Message:       "VoxFlow uses macOS Accessibility to simulate a Cmd+V paste and inject your refined text directly into target applications.\n\nPlease click \"Grant Permission\", then enable \"VoxFlow\" in the System Settings window that opens.",
-				Buttons:       []string{"Grant Permission", "Later"},
-				DefaultButton: "Grant Permission",
-			})
-			if dialogErr == nil && selection == "Grant Permission" {
-				injection.PromptAccessibility()
-			}
-		}
+	if a.injectionService != nil && !injection.IsAccessibilityGranted() {
+		logger.Infof("[Injection] Accessibility not granted — showing setup checklist")
 	}
 
 	if w := a.config.LoadWarning(); w != "" {
