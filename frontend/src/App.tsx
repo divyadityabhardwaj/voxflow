@@ -18,6 +18,7 @@ import { Events } from "./constants/events";
 import type { update } from "../wailsjs/go/models";
 
 type View = "main" | "history" | "settings";
+type Onboarding = "needed" | "finishedThisSession" | "returning";
 
 const DRAG = { "--wails-draggable": "drag" } as CSSProperties;
 
@@ -86,7 +87,7 @@ function AppContent() {
   const [currentView, setCurrentView] = useState<View>("main");
   const [settingsTab, setSettingsTab] = useState<string | undefined>();
   const [isMiniMode, setIsMiniMode] = useState<boolean>(true);
-  const [onboardingDone, setOnboardingDone] = useState<boolean | null>(null);
+  const [onboarding, setOnboarding] = useState<Onboarding | null>(null);
 
   const { showToast } = useToast();
   const showToastRef = useRef(showToast);
@@ -111,7 +112,7 @@ function AppContent() {
     IsMiniMode().then((isMini) => {
       setIsMiniMode(isMini);
     });
-    GetOnboardingCompleted().then(setOnboardingDone);
+    GetOnboardingCompleted().then((done) => setOnboarding(done ? "returning" : "needed"));
 
     const unsub1 = EventsOn(Events.OpenHistory, () => setCurrentView("history"));
     const unsub2 = EventsOn(Events.OpenSettings, (tab?: string) => {
@@ -180,9 +181,9 @@ function AppContent() {
     return () => setMiniModeTransparency(false);
   }, [isMiniMode]);
 
-  if (onboardingDone === false && !isMiniMode) {
+  if (onboarding === "needed" && !isMiniMode) {
     return (
-      <OnboardingWizard onComplete={() => setOnboardingDone(true)} />
+      <OnboardingWizard onComplete={() => setOnboarding("finishedThisSession")} />
     );
   }
 
@@ -236,7 +237,7 @@ function AppContent() {
       <main className="flex-1 min-w-0 overflow-hidden relative">
         <div className="absolute inset-x-0 top-0 h-3 z-10" style={DRAG} />
         <div className="h-full">
-          {currentView === "main" && <MainView />}
+          {currentView === "main" && <MainView returningUser={onboarding === "returning"} />}
           {currentView === "history" && <HistoryView />}
           {currentView === "settings" && <SettingsView initialTab={settingsTab} />}
         </div>

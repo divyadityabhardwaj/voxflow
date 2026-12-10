@@ -64,14 +64,11 @@ func RequestMicrophoneAccess() bool {
 }
 
 func privacySettingsURL(pane string) (string, error) {
-	switch pane {
-	case "accessibility":
-		return "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility", nil
-	case "microphone":
-		return "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone", nil
-	default:
-		return "", fmt.Errorf("unknown privacy pane %q", pane)
+	service, err := tccService(pane)
+	if err != nil {
+		return "", err
 	}
+	return "x-apple.systempreferences:com.apple.preference.security?Privacy_" + service, nil
 }
 
 func tccService(pane string) (string, error) {

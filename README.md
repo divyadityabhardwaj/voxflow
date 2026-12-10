@@ -93,13 +93,15 @@ scripts/bundle.sh build/bin/voxflow.app ~/.cache/voxflow-deps   # bundle whisper
 
 macOS ties Microphone and Accessibility permissions to the app's code-signing identity. Ad-hoc signatures change on every build, which resets permissions after each update.
 
-Run the one-time setup script to create a persistent self-signed code-signing certificate (`VoxFlow Self-Signed`), install it for local builds, and print the `gh secret set` commands for `MACOS_SIGNING_P12` and `MACOS_SIGNING_PASSWORD`:
+For initial release setup, create the signing backup and install its certificate for local builds.
 
 ```bash
 scripts/setup-signing.sh --install-local
 ```
 
-Once those two GitHub secrets are configured, every `v*` release is signed with the same certificate so permissions survive updates (after one final re-grant when upgrading from an older ad-hoc build).
+Keep a secure backup of `~/.voxflow/signing`. The script prints two `gh secret set` commands that read the archive and password from files. Run them once in the repository to configure `MACOS_SIGNING_P12` and `MACOS_SIGNING_PASSWORD`. On a new Mac, restore that backup before running setup.
+
+Tagged releases require both secrets. Users upgrading from an ad-hoc build such as v1.0.25 may need to grant Microphone and Accessibility access once more. Later releases signed with the same certificate retain those grants.
 
 ## Configuration
 

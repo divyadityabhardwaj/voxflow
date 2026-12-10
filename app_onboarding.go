@@ -1,7 +1,6 @@
 package main
 
 import (
-	"os/exec"
 	"voxflow/internal/injection"
 	"voxflow/internal/macos"
 )
@@ -46,28 +45,15 @@ func (a *App) IsAccessibilityGranted() bool {
 func (a *App) PromptAccessibilityExplanation() (bool, error) {
 	// Still ask the system, since that is what adds VoxFlow to the pane's list.
 	injection.PromptAccessibility()
-	if err := exec.Command("open", "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility").Run(); err != nil {
+	if err := a.OpenPrivacySettings("accessibility"); err != nil {
 		return false, err
 	}
 	return true, nil
 }
 
-// ResetPermission clears a stale macOS TCC entry for VoxFlow ("accessibility"
-// or "microphone") and immediately re-triggers the permission prompt / settings pane.
+// ResetPermission clears VoxFlow's entry before the checklist requests access again.
 func (a *App) ResetPermission(pane string) error {
-	if err := macos.ResetPermission(pane); err != nil {
-		return err
-	}
-	switch pane {
-	case "accessibility":
-		_, err := a.PromptAccessibilityExplanation()
-		return err
-	case "microphone":
-		a.RequestMicrophoneAccess()
-		return nil
-	default:
-		return macos.OpenPrivacySettings(pane)
-	}
+	return macos.ResetPermission(pane)
 }
 
 func (a *App) needsStartupPermissions() bool {

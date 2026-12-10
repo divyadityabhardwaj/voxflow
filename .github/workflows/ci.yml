@@ -36,6 +36,9 @@ jobs:
         working-directory: frontend
         run: npm test
 
+      - name: Test signing setup in a temporary keychain
+        run: scripts/test-setup-signing.sh
+
       - name: gofmt
         run: |
           unformatted=$(gofmt -l $(git ls-files '*.go'))

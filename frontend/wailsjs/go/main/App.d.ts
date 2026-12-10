@@ -85,8 +85,6 @@ export function OpenLogFile():Promise<void>;
 
 export function OpenPrivacySettings(arg1:string):Promise<void>;
 
-export function ResetPermission(arg1:string):Promise<void>;
-
 export function OpenSettings():Promise<void>;
 
 export function PromptAccessibilityExplanation():Promise<boolean>;
@@ -96,6 +94,8 @@ export function Quit():Promise<void>;
 export function RemoveAppRule(arg1:string):Promise<void>;
 
 export function RequestMicrophoneAccess():Promise<boolean>;
+
+export function ResetPermission(arg1:string):Promise<void>;
 
 export function ResetWindowPosition():Promise<void>;
 

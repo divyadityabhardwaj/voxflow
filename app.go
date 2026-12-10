@@ -145,10 +145,6 @@ func (a *App) startup(ctx context.Context) {
 		a.windowMgr.StartupMiniMode()
 	}
 
-	if a.injectionService != nil && !injection.IsAccessibilityGranted() {
-		logger.Infof("[Injection] Accessibility not granted — showing setup checklist")
-	}
-
 	if w := a.config.LoadWarning(); w != "" {
 		a.warn(w)
 	}

@@ -158,10 +158,6 @@ export function OpenPrivacySettings(arg1) {
   return window['go']['main']['App']['OpenPrivacySettings'](arg1);
 }
 
-export function ResetPermission(arg1) {
-  return window['go']['main']['App']['ResetPermission'](arg1);
-}
-
 export function OpenSettings() {
   return window['go']['main']['App']['OpenSettings']();
 }
@@ -180,6 +176,10 @@ export function RemoveAppRule(arg1) {
 
 export function RequestMicrophoneAccess() {
   return window['go']['main']['App']['RequestMicrophoneAccess']();
+}
+
+export function ResetPermission(arg1) {
+  return window['go']['main']['App']['ResetPermission'](arg1);
 }
 
 export function ResetWindowPosition() {

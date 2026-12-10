@@ -7,9 +7,9 @@ import {
 } from "../../wailsjs/go/main/App";
 import { EventsEmit, EventsOn } from "../../wailsjs/runtime/runtime";
 import { Events } from "../constants/events";
-import { evaluateReadiness } from "../lib/readiness";
+import { evaluateReadiness, recoverPermission } from "../lib/readiness";
 
-export function useDictationReadiness() {
+export function useDictationReadiness(returningUser: boolean) {
   const [setup, setSetup] = useState<ReturnType<typeof evaluateReadiness> | null>(null);
   const [error, setError] = useState(false);
   const request = useRef(0);
@@ -30,6 +30,7 @@ export function useDictationReadiness() {
       hadAccessibility.current = perms.accessibility;
       const provider = providers.find((p) => p.id === cfg.llm_provider);
       setSetup(evaluateReadiness({
+        returningUser,
         microphone: perms.microphone,
         accessibility: perms.accessibility,
         transcription: cfg.transcription,
@@ -42,7 +43,7 @@ export function useDictationReadiness() {
     } catch {
       if (id === request.current) { setError(true); setSetup(null); }
     }
-  }, []);
+  }, [returningUser]);
 
   useEffect(() => {
     refresh();
@@ -78,10 +79,13 @@ export function useDictationReadiness() {
   };
 
   const reset = async () => {
-    const kind = setup?.issue?.kind;
-    if (kind !== "microphone" && kind !== "accessibility") return;
-    await ResetPermission(kind);
+    const issue = setup?.issue;
+    if (!issue?.canReset || issue.kind === "speech") return;
+    const hint = await recoverPermission(issue.kind, {
+      ResetPermission, RequestMicrophoneAccess, PromptAccessibilityExplanation, OpenPrivacySettings,
+    });
     await refresh();
+    return hint;
   };
 
   return { setup, error, checking: !setup && !error, fix, reset, refresh };

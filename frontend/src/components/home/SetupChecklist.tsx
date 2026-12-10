@@ -17,10 +17,10 @@ export default function SetupChecklist({ readiness, busy }: { readiness: Dictati
   const resetStale = async () => {
     setWorking("reset");
     try {
-      await reset();
-    } catch {
-      showToast("Remove VoxFlow (−) in System Settings and add it again.", "warning");
-      try { await fix(); } catch { /* ignore */ }
+      const hint = await reset();
+      if (hint) showToast(hint, "warning");
+    } catch (err) {
+      showToast(`Couldn't open System Settings: ${String(err)}`, "error");
     } finally {
       setWorking(null);
     }
