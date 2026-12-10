@@ -95,6 +95,8 @@ export function RemoveAppRule(arg1:string):Promise<void>;
 
 export function RequestMicrophoneAccess():Promise<boolean>;
 
+export function ResetPermission(arg1:string):Promise<void>;
+
 export function ResetWindowPosition():Promise<void>;
 
 export function RetryFailedRecording():Promise<void>;

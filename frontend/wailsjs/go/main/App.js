@@ -178,6 +178,10 @@ export function RequestMicrophoneAccess() {
   return window['go']['main']['App']['RequestMicrophoneAccess']();
 }
 
+export function ResetPermission(arg1) {
+  return window['go']['main']['App']['ResetPermission'](arg1);
+}
+
 export function ResetWindowPosition() {
   return window['go']['main']['App']['ResetWindowPosition']();
 }

@@ -64,11 +64,19 @@ func RequestMicrophoneAccess() bool {
 }
 
 func privacySettingsURL(pane string) (string, error) {
+	service, err := tccService(pane)
+	if err != nil {
+		return "", err
+	}
+	return "x-apple.systempreferences:com.apple.preference.security?Privacy_" + service, nil
+}
+
+func tccService(pane string) (string, error) {
 	switch pane {
 	case "accessibility":
-		return "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility", nil
+		return "Accessibility", nil
 	case "microphone":
-		return "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone", nil
+		return "Microphone", nil
 	default:
 		return "", fmt.Errorf("unknown privacy pane %q", pane)
 	}
@@ -82,4 +90,18 @@ func OpenPrivacySettings(pane string) error {
 		return err
 	}
 	return exec.Command("open", url).Run()
+}
+
+// ResetPermission clears a stale macOS TCC grant for VoxFlow's bundle ID so
+// the user can re-grant it cleanly after an ad-hoc or certificate-change update.
+func ResetPermission(pane string) error {
+	service, err := tccService(pane)
+	if err != nil {
+		return err
+	}
+	out, err := exec.Command("/usr/bin/tccutil", "reset", service, "com.wails.voxflow").CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("reset %s permission: %w (%s)", service, err, string(out))
+	}
+	return nil
 }

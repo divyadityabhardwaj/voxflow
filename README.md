@@ -89,6 +89,20 @@ PKG_CONFIG_PATH=~/.cache/voxflow-deps/lib/pkgconfig wails build -platform darwin
 scripts/bundle.sh build/bin/voxflow.app ~/.cache/voxflow-deps   # bundle whisper, sign, check linkage
 ```
 
+#### Keeping macOS permissions across updates
+
+macOS ties Microphone and Accessibility permissions to the app's code-signing identity. Ad-hoc signatures change on every build, which resets permissions after each update.
+
+For initial release setup, create the signing backup and install its certificate for local builds.
+
+```bash
+scripts/setup-signing.sh --install-local
+```
+
+Keep a secure backup of `~/.voxflow/signing`. The script prints two `gh secret set` commands that read the archive and password from files. Run them once in the repository to configure `MACOS_SIGNING_P12` and `MACOS_SIGNING_PASSWORD`. On a new Mac, restore that backup before running setup.
+
+Tagged releases require both secrets. Users upgrading from an ad-hoc build such as v1.0.25 may need to grant Microphone and Accessibility access once more. Later releases signed with the same certificate retain those grants.
+
 ## Configuration
 
 Settings live in `~/.voxflow/config.json`. Models are stored under `~/.voxflow/models/`.

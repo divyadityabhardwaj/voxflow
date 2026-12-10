@@ -25,3 +25,7 @@ func RequestMicrophoneAccess() bool { return true }
 func OpenPrivacySettings(pane string) error {
 	return errors.New("privacy settings are only available on macOS")
 }
+
+func ResetPermission(pane string) error {
+	return errors.New("resetting permissions is only supported on macOS")
+}

@@ -52,6 +52,9 @@ Thumbs.db
 .env.*.local
 *.pem
 *.key
+signing.p12
+signing.p12.b64
+signing.password
 
 # =========================
 # voxflow App Data

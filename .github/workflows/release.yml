@@ -30,6 +30,34 @@ jobs:
       - name: Validate release tag
         run: '[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected a stable version tag such as v1.2.3"; exit 1; }'
 
+      - name: Configure release signing
+        env:
+          P12: ${{ secrets.MACOS_SIGNING_P12 }}
+          P12_PASSWORD: ${{ secrets.MACOS_SIGNING_PASSWORD }}
+        run: |
+          if [[ -z "$P12" || -z "$P12_PASSWORD" ]]; then
+            echo "::error::Tagged releases require MACOS_SIGNING_P12 and MACOS_SIGNING_PASSWORD. Configure both from the same signing backup."
+            exit 1
+          fi
+          umask 077
+          KC="$RUNNER_TEMP/signing.keychain-db"
+          KC_PASSWORD="$(openssl rand -hex 16)"
+          security create-keychain -p "$KC_PASSWORD" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KC_PASSWORD" "$KC"
+          archive="$RUNNER_TEMP/signing.p12"
+          trap 'rm -f "$archive"' EXIT
+          printf '%s' "$P12" | base64 --decode > "$archive"
+          security import "$archive" -k "$KC" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KC_PASSWORD" "$KC" > /dev/null
+          identity="$(security find-identity -p codesigning "$KC" | awk '$1 ~ /^[0-9]+\)$/ && !seen[$2]++ {print $2}')"
+          if [[ ! "$identity" =~ ^[[:xdigit:]]{40}$ ]]; then
+            echo "::error::MACOS_SIGNING_P12 must contain exactly one code-signing identity."
+            exit 1
+          fi
+          echo "SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+          echo "SIGN_KEYCHAIN=$KC" >> "$GITHUB_ENV"
+
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
@@ -75,37 +103,10 @@ jobs:
           wails build -platform darwin/arm64 -clean \
             -ldflags "-X main.version=${TAG#v}"
 
-      # macOS keys Microphone/Accessibility grants to the signing identity. Ad-hoc
-      # signatures change every build. A configured certificate keeps the identity
-      # stable; without one, retain the ad-hoc signing used by earlier releases.
-      - name: Configure signing
-        env:
-          P12: ${{ secrets.MACOS_SIGNING_P12 }}
-          P12_PASSWORD: ${{ secrets.MACOS_SIGNING_PASSWORD }}
-        run: |
-          if [ -z "$P12" ]; then
-            echo "::notice::No signing certificate configured; using ad-hoc signing."
-            echo "SIGN_IDENTITY=-" >> "$GITHUB_ENV"
-            exit 0
-          fi
-          KC="$RUNNER_TEMP/signing.keychain-db"
-          KC_PASSWORD="$(openssl rand -hex 16)"
-          security create-keychain -p "$KC_PASSWORD" "$KC"
-          security set-keychain-settings -lut 3600 "$KC"
-          security unlock-keychain -p "$KC_PASSWORD" "$KC"
-          echo "$P12" | base64 --decode > "$RUNNER_TEMP/signing.p12"
-          security import "$RUNNER_TEMP/signing.p12" -k "$KC" -P "$P12_PASSWORD" -T /usr/bin/codesign
-          rm "$RUNNER_TEMP/signing.p12"
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$KC_PASSWORD" "$KC" > /dev/null
-          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
-          echo "SIGN_IDENTITY=VoxFlow Self-Signed" >> "$GITHUB_ENV"
-
       - name: Bundle whisper, sign, check linkage
         run: |
           scripts/bundle.sh build/bin/voxflow.app "$RUNNER_TEMP/deps"
-          if [ "$SIGN_IDENTITY" != "-" ]; then
-            codesign -d -r- build/bin/voxflow.app 2>&1 | grep "certificate leaf"
-          fi
+          codesign -d -r- build/bin/voxflow.app 2>&1 | grep -E "certificate leaf|anchor apple generic"
 
       - name: Smoke-test bundled whisper-cli
         run: build/bin/voxflow.app/Contents/MacOS/whisper-cli --help > /dev/null

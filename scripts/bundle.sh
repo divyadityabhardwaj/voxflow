@@ -3,7 +3,9 @@
 # anything still links a Homebrew library (the app must run without Homebrew).
 #
 # Usage: scripts/bundle.sh <path/to/voxflow.app> <deps prefix>
-# SIGN_IDENTITY picks the certificate; unset means ad-hoc (local builds).
+# SIGN_IDENTITY picks the certificate; unset auto-detects "VoxFlow Self-Signed"
+# if present in the keychain and otherwise falls back to ad-hoc ("-").
+# SIGN_KEYCHAIN scopes identity lookup and signing to a specific keychain.
 set -euo pipefail
 
 APP="${1:?usage: $0 <app> <deps prefix>}"
@@ -20,7 +22,29 @@ case "$ARCH" in
   *) echo "Unsupported updater architecture: $ARCH" >&2; exit 1 ;;
 esac
 CGO_ENABLED=0 GOOS=darwin GOARCH="$ARCH" go build -trimpath -o "$MACOS/voxflow-updater" ./cmd/voxflow-updater
-codesign --force --deep --sign "${SIGN_IDENTITY:--}" "$APP"
+
+IDENTITY="${SIGN_IDENTITY:-}"
+if [ -z "$IDENTITY" ]; then
+  IDENTITY="$(security find-identity -p codesigning ${SIGN_KEYCHAIN:+"$SIGN_KEYCHAIN"} |
+    awk '/"VoxFlow Self-Signed"/ && !seen[$2]++ {print $2}')"
+  if [[ "$IDENTITY" == *$'\n'* ]]; then
+    echo "Multiple VoxFlow signing identities found. Set SIGN_IDENTITY to the SHA-1 of your original certificate." >&2
+    exit 1
+  elif [[ -z "$IDENTITY" ]]; then
+    IDENTITY="-"
+    echo "warning: signing ad-hoc (-); macOS will reset Microphone/Accessibility permissions on rebuild." >&2
+    echo "         Run scripts/setup-signing.sh --install-local for a stable local signing identity." >&2
+  fi
+fi
+
+sign_args=(--force --sign "$IDENTITY")
+if [[ -n "${SIGN_KEYCHAIN:-}" ]]; then
+  sign_args+=(--keychain "$SIGN_KEYCHAIN")
+fi
+# Sign nested executables inside-out before signing the outer app bundle.
+for target in "$MACOS/whisper-cli" "$MACOS/whisper-server" "$MACOS/voxflow-updater" "$APP"; do
+  codesign "${sign_args[@]}" "$target"
+done
 codesign --verify --deep --strict "$APP"
 
 status=0

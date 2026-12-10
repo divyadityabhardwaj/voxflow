@@ -1,10 +1,14 @@
+type Permission = "microphone" | "accessibility";
+
 export interface ReadinessIssue {
-  kind: "microphone" | "speech" | "accessibility";
+  kind: Permission | "speech";
   title: string;
   description: string;
+  canReset?: boolean;
 }
 
 export interface SetupSnapshot {
+  returningUser: boolean;
   microphone: string;
   accessibility: boolean;
   transcription: string;
@@ -29,6 +33,7 @@ export function evaluateReadiness(setup: SetupSnapshot) {
       kind: "microphone",
       title: "Allow microphone access",
       description: "VoxFlow needs microphone permission to hear you.",
+      canReset: setup.returningUser && setup.microphone === "denied",
     };
   } else if (cloud && !setup.groqKeySet) {
     issue = {
@@ -61,7 +66,11 @@ export function evaluateReadiness(setup: SetupSnapshot) {
       kind: "accessibility",
       title: "Allow VoxFlow to paste for you",
       description: "You can still dictate. Text will be copied until Accessibility is allowed.",
+      canReset: setup.returningUser,
     };
+  }
+  if (issue?.canReset) {
+    issue.description += " If VoxFlow already appears enabled after an update, choose Reset.";
   }
   return {
     canRecord,
@@ -71,4 +80,23 @@ export function evaluateReadiness(setup: SetupSnapshot) {
     microphone: setup.microphone,
     needsPermission: setup.microphone !== "authorized" || (!setup.accessibility && setup.refinementMode !== "copy-only"),
   };
+}
+
+type PermissionAPI = Pick<typeof import("../../wailsjs/go/main/App"),
+  "ResetPermission" | "RequestMicrophoneAccess" | "PromptAccessibilityExplanation" | "OpenPrivacySettings">;
+
+export async function recoverPermission(pane: Permission, api: PermissionAPI) {
+  try {
+    await api.ResetPermission(pane);
+    const handled = pane === "microphone"
+      ? await api.RequestMicrophoneAccess()
+      : await api.PromptAccessibilityExplanation();
+    if (handled) return;
+  } catch {
+    // A stale entry can also prevent the reset or prompt itself.
+  }
+  await api.OpenPrivacySettings(pane);
+  return pane === "microphone"
+    ? "Enable VoxFlow in Microphone settings. If it is missing, quit and reopen VoxFlow."
+    : "Remove VoxFlow in Accessibility settings and add it again.";
 }

@@ -59,9 +59,9 @@ const TITLES = {
   Refining: "Cleaning up your text…",
 };
 
-export default function MainView() {
+export default function MainView({ returningUser }: { returningUser: boolean }) {
   const status = useRecordingState();
-  const readiness = useDictationReadiness();
+  const readiness = useDictationReadiness(returningUser);
   const canRecord = !!readiness.setup?.canRecord;
   const busy = isBusy(status);
   const recording = status === "Recording";
